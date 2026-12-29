@@ -151,9 +151,9 @@ func _build_hud() -> void:
 	camera_panel = PanelContainer.new()
 	camera_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	camera_panel.offset_left = -230
-	camera_panel.offset_top = -130
+	camera_panel.offset_top = -155
 	camera_panel.offset_right = 230
-	camera_panel.offset_bottom = 130
+	camera_panel.offset_bottom = 155
 	camera_panel.visible = false
 	layer.add_child(camera_panel)
 	var column := VBoxContainer.new()
@@ -169,7 +169,7 @@ func _build_hud() -> void:
 	camera_description.add_theme_font_size_override("font_size",10)
 	column.add_child(camera_description)
 	camera_view = TextureRect.new()
-	camera_view.custom_minimum_size = Vector2(410,190)
+	camera_view.custom_minimum_size = Vector2(410,150)
 	camera_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	camera_view.stretch_mode = TextureRect.STRETCH_SCALE
 	camera_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -488,6 +488,9 @@ func _start_game() -> void:
 	menu_layer.visible = false
 	night_seconds = 0.0
 	power = 100.0
+	office_light.light_energy = 0.62
+	player.flashlight_on = false
+	player.flashlight.visible = false
 	left_door_closed = false
 	right_door_closed = false
 	_update_doors()
