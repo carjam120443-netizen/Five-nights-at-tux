@@ -93,7 +93,7 @@ func _spawn_mascots() -> void:
 func _build_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	player.position = Vector3(0, 0.15, 2.5)
+	player.position = Vector3(0, 0.0, 2.5)
 	var capsule := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.32
