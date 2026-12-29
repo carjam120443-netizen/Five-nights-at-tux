@@ -100,6 +100,7 @@ func _build_world() -> void:
 	office_light.omni_range = 7.0
 	add_child(office_light)
 	_add_office_details()
+	_build_pizzeria_rooms()
 	_spawn_mascots()
 
 func _spawn_mascots() -> void:
@@ -269,14 +270,46 @@ func _add_box(object_name: String, box_position: Vector3, box_size: Vector3, col
 func _add_office_details() -> void:
 	for i in range(5):
 		var x := -3.8 + float(i) * 1.9
-		_add_box("Server rack %d" % i, Vector3(x,1.1,-4.55), Vector3(0.72,2.2,0.48), Color(0.055,0.075,0.09))
-		_add_box("Server LED %d" % i, Vector3(x,1.65,-4.29), Vector3(0.08,0.08,0.025), Color(0.15,0.8,0.42), true)
+		_add_box("Server rack %d" % i, Vector3(x,1.1,14.7), Vector3(0.72,2.2,0.48), Color(0.055,0.075,0.09))
+		_add_box("Server LED %d" % i, Vector3(x,1.65,14.42), Vector3(0.08,0.08,0.025), Color(0.15,0.8,0.42), true)
 	var warning := OmniLight3D.new()
-	warning.position = Vector3(0,2.7,-4.0)
+	warning.position = Vector3(0,2.7,12.2)
 	warning.light_color = Color(0.45,0.06,0.04)
 	warning.light_energy = 0.28
 	warning.omni_range = 4.0
 	add_child(warning)
+
+func _build_pizzeria_rooms() -> void:
+	# Raised show stage and curtain.
+	_add_box("Show stage platform",Vector3(0,0.35,-14.0),Vector3(12,0.7,5.0),Color(0.20,0.08,0.12))
+	_add_box("Stage curtain",Vector3(0,2.4,-16.35),Vector3(12,4.2,0.18),Color(0.34,0.035,0.09))
+	_add_box("Stage left wing",Vector3(-6.0,2.0,-14.0),Vector3(0.25,4.0,4.5),Color(0.22,0.04,0.08))
+	_add_box("Stage right wing",Vector3(6.0,2.0,-14.0),Vector3(0.25,4.0,4.5),Color(0.22,0.04,0.08))
+	# Dining tables and seats.
+	for i in range(3):
+		for j in range(2):
+			var x := -5.0 + float(i) * 5.0
+			var z := -5.5 + float(j) * 4.0
+			_add_box("Party table %d-%d" % [i,j],Vector3(x,0.95,z),Vector3(2.4,0.16,1.5),Color(0.28,0.12,0.16))
+			for side in [-1.0,1.0]:
+				_add_box("Party bench %d-%d-%d" % [i,j,int(side)],Vector3(x,0.48,z + side * 1.0),Vector3(1.8,0.8,0.18),Color(0.12,0.16,0.22))
+	# Arcade room along the west side.
+	for i in range(4):
+		var z := -8.0 + float(i) * 3.0
+		_add_box("Arcade cabinet %d" % i,Vector3(-14.0,1.25,z),Vector3(1.0,2.5,0.85),Color(0.07,0.10,0.18))
+		_add_box("Arcade screen %d" % i,Vector3(-14.0,1.65,z + 0.44),Vector3(0.72,0.55,0.035),Color(0.08,0.38,0.48),true)
+	# Kitchen counters and cold storage on the east side.
+	_add_box("Kitchen prep counter",Vector3(14.0,1.0,-5.0),Vector3(5.5,1.9,1.2),Color(0.28,0.30,0.32))
+	_add_box("Kitchen freezer",Vector3(15.2,1.5,-10.0),Vector3(2.2,3.0,2.0),Color(0.12,0.16,0.19))
+	_add_box("Kitchen service shelf",Vector3(11.5,2.0,-10.0),Vector3(2.0,0.12,4.0),Color(0.30,0.28,0.22))
+	# Hallway warning lamps.
+	for x in [-8.0,8.0]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(x,2.8,4.0)
+		lamp.light_color = Color(0.48,0.08,0.06)
+		lamp.light_energy = 0.32
+		lamp.omni_range = 5.0
+		add_child(lamp)
 
 func _build_camera_feeds() -> void:
 	var positions := [Vector3(0,3.6,-15.0),Vector3(0,3.6,-4.5),Vector3(-13,3.6,-4.0),Vector3(13,3.6,-4.0),Vector3(-8,3.6,5.0),Vector3(8,3.6,5.0)]
@@ -545,6 +578,8 @@ func _start_game() -> void:
 		var mascot: Node3D = data.node
 		if mascot.get_parent() != self: mascot.reparent(self)
 		mascot.position = Vector3([-3.0,-1.0,1.0,3.0][i],0.0,-13.0)
+		mascot.scale = Vector3.ONE
+		mascot.rotation = Vector3.ZERO
 		data.step = 0
 		data.wait = rng.randf_range(7.0,15.0)
 		data.at_door = false
