@@ -15,6 +15,7 @@ var menu_layer: Control
 var menu_panel: PanelContainer
 var menu_title: Label
 var menu_subtitle: Label
+var menu_button: Button
 var left_door_mesh: MeshInstance3D
 var right_door_mesh: MeshInstance3D
 var left_door_closed := false
@@ -200,11 +201,12 @@ func _build_hud() -> void:
 	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_subtitle.add_theme_font_size_override("font_size",11)
 	menu_box.add_child(menu_subtitle)
-	var play := Button.new()
-	play.text = "▶  START NIGHT 1"
-	play.custom_minimum_size = Vector2(180,38)
-	play.pressed.connect(_start_game)
-	menu_box.add_child(play)
+	menu_button = Button.new()
+	menu_button.name = "MenuAction"
+	menu_button.text = "▶  START NIGHT 1"
+	menu_button.custom_minimum_size = Vector2(180,38)
+	menu_button.pressed.connect(_menu_action)
+	menu_box.add_child(menu_button)
 	var controls := Label.new()
 	controls.text = "WASD MOVE   MOUSE LOOK\nE MONITOR   F FLASHLIGHT\nQ LEFT DOOR   R RIGHT DOOR   ESC PAUSE"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -305,7 +307,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact"):
 		if camera_open: _close_camera()
-		elif player.global_position.distance_to(monitor_area_position()) < 2.7: _open_camera()
+		elif player.global_position.distance_to(_monitor_position()) < 2.7: _open_camera()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("flashlight") and not camera_open:
 		if power > 0.0: player.toggle_flashlight()
@@ -319,7 +321,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and camera_open:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_3: _select_camera(event.keycode - KEY_1)
 
-var monitor_area_position := func() -> Vector3: return Vector3(0,1.65,-1.75)
+func _monitor_position() -> Vector3:
+	return Vector3(0,1.65,-1.75)
 
 func _toggle_door(side: int) -> void:
 	if power <= 0.0: return
@@ -364,16 +367,37 @@ func _toggle_pause() -> void:
 func _show_menu(title: String, subtitle: String) -> void:
 	menu_title.text = title
 	menu_subtitle.text = subtitle
+	menu_button.text = "RESUME" if paused else ("PLAY AGAIN" if game_over else "▶  START NIGHT 1")
 	menu_layer.visible = true
-	var play_button := menu_panel.find_child("StartButton",true,false)
-	if play_button: play_button.queue_free()
+
+func _menu_action() -> void:
+	if paused:
+		paused = false
+		menu_layer.visible = false
+		if not camera_open: player.set_look_enabled(true)
+		return
+	_start_game()
 
 func _start_game() -> void:
 	game_started = true
+	game_over = false
 	paused = false
+	camera_open = false
+	camera_panel.visible = false
 	menu_layer.visible = false
 	night_seconds = 0.0
 	power = 100.0
+	left_door_closed = false
+	right_door_closed = false
+	_update_doors()
+	for i in range(ai_data.size()):
+		var data: Dictionary = ai_data[i]
+		var mascot: Node3D = data.node
+		mascot.position = Vector3([-3.25,-1.10,1.10,3.25][i],0.0,[-3.65,-3.72,-3.72,-3.65][i])
+		data.step = 0
+		data.wait = rng.randf_range(7.0,15.0)
+		data.at_door = false
+		ai_data[i] = data
 	player.set_look_enabled(true)
 	status_label.text = "12:00 AM     NIGHT 1"
 	power_label.text = "POWER  100%"
