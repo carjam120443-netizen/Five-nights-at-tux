@@ -418,6 +418,9 @@ func _update_mascots(delta: float) -> void:
 	for i in range(ai_data.size()):
 		var data: Dictionary = ai_data[i]
 		var mascot: Node3D = data.node
+		if mascot.global_position.distance_to(player.global_position) < 1.8:
+			_trigger_jumpscare(mascot)
+			return
 		if bool(data.at_door):
 			var door_blocked := left_door_closed if int(data.side) < 0 else right_door_closed
 			if not door_blocked:
