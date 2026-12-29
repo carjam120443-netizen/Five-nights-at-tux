@@ -4,7 +4,7 @@ A 3D, PS1-inspired survival-horror fan game starring GNU/Linux and Unix mascots.
 
 ## Current status
 
-**Prototype 0.2 — First-person office and mascot cast**
+**Prototype 0.3 — First playable night**
 
 Included:
 - Low-resolution 3D security office built from procedural geometry.
@@ -12,10 +12,10 @@ Included:
 - Toggleable flashlight and interactive CRT monitor.
 - Three selectable prototype camera feeds.
 - Original low-poly 3D models for Tux, GNU, BSD Beastie, and Glenda.
-- Subtle idle animation for the mascot models.
+- Title screen with a playable Night 1 start/restart flow.\n- Mascots patrol a route toward the office, turn as they move, and use procedural walking cycles.\n- Separate left and right security doors; close the correct door before a mascot reaches it.\n- Limited power that drains over time and faster when doors or the flashlight are active.\n- A six-minute Night 1 survival loop with win and game-over screens.
 - Godot Compatibility renderer and 640×360 internal viewport.
 
-The mascot models are currently showcase characters in the office. Character pathfinding/attack AI, functional camera-room rendering, night progression, doors, power management, sound design, and jumpscare systems are still planned.
+The mascots now move along simple scripted patrol routes toward the office doors. This is an early gameplay prototype: camera feeds are still text-based, routes are not full navigation/pathfinding, and sound design and jumpscare presentation remain future work.
 
 ## Play from source
 
@@ -55,7 +55,7 @@ The installer is per-user and writes to `%LOCALAPPDATA%`; it does not require ad
 |---|---|
 | W A S D | Move |
 | Mouse | Look around |
-| E | Use / lower the security monitor |
+| E | Use / lower the security monitor |\n| Q | Toggle the left security door |\n| R | Toggle the right security door |
 | F | Toggle flashlight |
 | 1 / 2 / 3 | Select camera feed while the monitor is open |
 | Esc | Pause / resume |
