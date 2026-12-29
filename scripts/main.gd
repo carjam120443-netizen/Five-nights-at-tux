@@ -1,6 +1,7 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const MASCOT_FACTORY = preload("res://scripts/mascots.gd")
 
 var player: OfficePlayer
 var prompt_label: Label
@@ -57,6 +58,7 @@ func _build_world() -> void:
 	_add_box("Door frame left", Vector3(-4.84, 1.35, -0.5), Vector3(0.08, 2.7, 1.7), Color(0.22, 0.23, 0.25))
 	_add_box("Door frame right", Vector3(4.84, 1.35, -0.5), Vector3(0.08, 2.7, 1.7), Color(0.22, 0.23, 0.25))
 	_add_box("Hall darkness", Vector3(0, 1.5, -4.82), Vector3(2.8, 2.9, 0.05), Color(0.015, 0.02, 0.03))
+	_spawn_mascots()
 
 	var ceiling_light := OmniLight3D.new()
 	ceiling_light.position = Vector3(0, 3.65, 0)
@@ -74,6 +76,19 @@ func _build_world() -> void:
 	collision.shape = shape
 	monitor_area.add_child(collision)
 	add_child(monitor_area)
+
+func _spawn_mascots() -> void:
+	var cast := [
+		{"kind": "tux", "display_name": "Tux", "position": Vector3(-3.25, 0.0, -3.65)},
+		{"kind": "gnu", "display_name": "GNU", "position": Vector3(-1.10, 0.0, -3.72)},
+		{"kind": "beastie", "display_name": "BSD Beastie", "position": Vector3(1.10, 0.0, -3.72)},
+		{"kind": "glenda", "display_name": "Glenda", "position": Vector3(3.25, 0.0, -3.65)}
+	]
+	for character in cast:
+		var mascot: Node3D = MASCOT_FACTORY.create_mascot(character["kind"])
+		mascot.name = character["display_name"]
+		mascot.position = character["position"]
+		add_child(mascot)
 
 func _build_player() -> void:
 	player = PLAYER_SCRIPT.new()
