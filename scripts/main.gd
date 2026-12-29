@@ -22,6 +22,7 @@ var room_descriptions := [
 ]
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_world()
 	_build_player()
 	_build_hud()
@@ -75,8 +76,8 @@ func _build_world() -> void:
 	add_child(monitor_area)
 
 func _build_player() -> void:
-	player = CharacterBody3D.new() as OfficePlayer
-	player.set_script(PLAYER_SCRIPT)
+	player = PLAYER_SCRIPT.new()
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.position = Vector3(0, 0.15, 2.5)
 	var capsule := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -202,6 +203,16 @@ func _add_box(object_name: String, box_position: Vector3, box_size: Vector3, col
 		material.emission_energy_multiplier = 0.7
 	mesh_instance.material_override = material
 	add_child(mesh_instance)
+
+	var static_body := StaticBody3D.new()
+	static_body.name = object_name + "Collision"
+	var collision := CollisionShape3D.new()
+	var collision_shape := BoxShape3D.new()
+	collision_shape.size = box_size
+	collision.shape = collision_shape
+	static_body.position = box_position
+	static_body.add_child(collision)
+	add_child(static_body)
 	return mesh_instance
 
 func _process(_delta: float) -> void:
