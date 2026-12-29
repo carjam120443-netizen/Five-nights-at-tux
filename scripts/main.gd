@@ -357,6 +357,7 @@ func _update_camera_feed() -> void:
 
 func _toggle_pause() -> void:
 	paused = not paused
+	get_tree().paused = paused
 	if paused:
 		_show_menu("PAUSED","Press RESUME to return to the office.")
 	else:
@@ -373,6 +374,7 @@ func _show_menu(title: String, subtitle: String) -> void:
 func _menu_action() -> void:
 	if paused:
 		paused = false
+		get_tree().paused = false
 		menu_layer.visible = false
 		if not camera_open: player.set_look_enabled(true)
 		return
@@ -382,6 +384,7 @@ func _start_game() -> void:
 	game_started = true
 	game_over = false
 	paused = false
+	get_tree().paused = false
 	camera_open = false
 	camera_panel.visible = false
 	menu_layer.visible = false
