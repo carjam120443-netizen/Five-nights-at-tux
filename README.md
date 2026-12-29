@@ -12,7 +12,16 @@ Included:
 - Toggleable flashlight and interactive CRT monitor.
 - Six selectable live 3D security camera feeds covering the stage, dining room, arcade, kitchen, west hall and east hall.
 - Original low-poly 3D models for Tux, GNU, BSD Beastie, and Glenda, initially positioned on the show stage.
-- Title screen with a playable Night 1 start/restart flow.\n- A larger pizzeria layout with a show stage, dining room, arcade, kitchen, side halls and security office.\n- Mascots begin on the show stage, leave it, cross the pizzeria and approach the office along separate routes.\n- Close-range jumpscare sequence when a mascot gets into the office and reaches the player.\n- Separate left and right security doors; close the correct door before a mascot reaches it.\n- Limited power that drains over time and faster when doors or the flashlight are active.\n- A six-minute Night 1 survival loop with win and game-over screens.\n- Flickering office light, server racks, warning light and low ambient electrical hum.\n- Procedural audio cues for door controls, camera switching and mascot arrival.\n- Mascots linger at the relevant door before retreating if it is closed.
+- Title screen with a playable Night 1 start/restart flow.
+- A larger pizzeria layout with a show stage, dining room, arcade, kitchen, side halls and security office.
+- Mascots begin on the show stage, leave it, cross the pizzeria and approach the office along separate routes.
+- Close-range jumpscare sequence when a mascot gets into the office and reaches the player.
+- Separate left and right security doors; close the correct door before a mascot reaches it.
+- Limited power that drains over time and faster when doors or the flashlight are active.
+- A six-minute Night 1 survival loop with win and game-over screens.
+- Flickering office light, server racks, warning light and low ambient electrical hum.
+- Procedural audio cues for door controls, camera switching and mascot arrival.
+- Mascots linger at the relevant door before retreating if it is closed.
 - Godot Compatibility renderer and 640×360 internal viewport.
 
 The mascots begin on the show stage and move along individual scripted routes through the dining area and side halls. They animate while walking, pressure the matching office door, and pursue the player if that door is left open. Getting close triggers a short, non-graphic 3D jumpscare. The six security feeds are live 3D views of the shared game world. Audio is synthesized in-game rather than using external recordings. Full navigation/pathfinding, authored sound design, and a dedicated jumpscare sequence remain future work.
@@ -55,7 +64,9 @@ The installer is per-user and writes to `%LOCALAPPDATA%`; it does not require ad
 |---|---|
 | W A S D | Move |
 | Mouse | Look around |
-| E | Raise / lower the security monitor |\n| Q | Toggle the left security door |\n| R | Toggle the right security door |
+| E | Raise / lower the security monitor |
+| Q | Toggle the left security door |
+| R | Toggle the right security door |
 | F | Toggle flashlight |
 | 1–6 | Select camera feed while the monitor is open |
 | Esc | Pause / resume |
