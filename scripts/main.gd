@@ -275,6 +275,8 @@ func _update_mascots(delta: float) -> void:
 		if bool(data.at_door):
 			continue
 		data.wait = float(data.wait) - delta
+		if float(data.wait) > 0.0:
+			mascot.set("moving", false)
 		if float(data.wait) <= 0.0:
 			var route: Array = data.route
 			var step: int = int(data.step)
