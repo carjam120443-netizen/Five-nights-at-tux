@@ -46,5 +46,5 @@ flashlight={
 }
 pause_game={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":_ESCAPE)]
+"events": [Object(InputEventKey,"physical_keycode":4194305)]
 }
