@@ -89,8 +89,6 @@ func _build_world() -> void:
 	_add_box("CRT monitor casing", Vector3(0, 1.65, 11.0), Vector3(1.15, 0.85, 0.42), Color(0.16, 0.17, 0.18))
 	_add_box("CRT screen", Vector3(0, 1.67, 11.22), Vector3(0.96, 0.64, 0.025), Color(0.035, 0.13, 0.12), true)
 	_add_box("Keyboard", Vector3(0, 1.13, 11.9), Vector3(0.9, 0.06, 0.32), Color(0.10, 0.11, 0.12))
-	_add_box("Left door frame", Vector3(-2.5, 1.35, 9.8), Vector3(1.65, 2.7, 0.18), Color(0.22, 0.23, 0.25))
-	_add_box("Right door frame", Vector3(2.5, 1.35, 9.8), Vector3(1.65, 2.7, 0.18), Color(0.22, 0.23, 0.25))
 	left_door_mesh = _add_box("LEFT SECURITY DOOR", Vector3(-2.5, 1.35, 9.8), Vector3(1.55, 2.55, 0.12), Color(0.28, 0.32, 0.36))
 	right_door_mesh = _add_box("RIGHT SECURITY DOOR", Vector3(2.5, 1.35, 9.8), Vector3(1.55, 2.55, 0.12), Color(0.28, 0.32, 0.36))
 	left_door_mesh.visible = false
@@ -198,6 +196,8 @@ func _build_hud() -> void:
 	for i in range(6):
 		var button := Button.new()
 		button.text = "CAM " + str(i + 1)
+		button.custom_minimum_size = Vector2(58,26)
+		button.add_theme_font_size_override("font_size",9)
 		button.pressed.connect(_select_camera.bind(i))
 		buttons.add_child(button)
 	var lower := Button.new()
@@ -494,6 +494,7 @@ func _trigger_jumpscare(mascot: Node3D) -> void:
 	mascot.position = Vector3(0,-0.1,-1.0)
 	mascot.rotation = Vector3.ZERO
 	mascot.scale = Vector3.ONE * 1.15
+	mascot.set_process(false)
 	player.set_look_enabled(false)
 	_play_sfx(2)
 
@@ -527,7 +528,7 @@ func _close_camera() -> void:
 	if not paused: player.set_look_enabled(true)
 
 func _select_camera(index: int) -> void:
-	selected_camera = clampi(index,0,2)
+	selected_camera = clampi(index,0,5)
 	_update_camera_feed()
 
 func _update_camera_feed() -> void:
@@ -574,6 +575,9 @@ func _start_game() -> void:
 	camera_panel.visible = false
 	menu_layer.visible = false
 	night_seconds = 0.0
+	player.position = Vector3(0,0,12.8)
+	player.velocity = Vector3.ZERO
+	player.camera.rotation = Vector3.ZERO
 	power = 100.0
 	office_light.light_energy = 0.62
 	player.flashlight_on = false
@@ -588,6 +592,7 @@ func _start_game() -> void:
 		mascot.position = Vector3([-3.0,-1.0,1.0,3.0][i],0.0,-13.0)
 		mascot.scale = Vector3.ONE
 		mascot.rotation = Vector3.ZERO
+		mascot.set_process(true)
 		data.step = 0
 		data.wait = rng.randf_range(7.0,15.0)
 		data.at_door = false
