@@ -10,6 +10,11 @@ var power_label: Label
 var camera_panel: PanelContainer
 var camera_title: Label
 var camera_description: Label
+var camera_view: TextureRect
+var camera_viewports: Array[SubViewport] = []
+var sfx_players: Array[AudioStreamPlayer] = []
+var office_light: OmniLight3D
+var flicker_timer := 0.0
 var crosshair: Label
 var menu_layer: Control
 var menu_panel: PanelContainer
@@ -42,6 +47,8 @@ func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_hud()
+	_build_camera_feeds()
+	_build_audio()
 	_show_menu("FIVE NIGHTS AT TUX", "A quiet shift. Probably.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -73,12 +80,13 @@ func _build_world() -> void:
 	left_door_mesh.visible = false
 	right_door_mesh.visible = false
 	_add_box("Hall darkness", Vector3(0, 1.5, -4.82), Vector3(2.8, 2.9, 0.05), Color(0.015, 0.02, 0.03))
-	var ceiling_light := OmniLight3D.new()
-	ceiling_light.position = Vector3(0, 3.65, 0)
-	ceiling_light.light_color = Color(0.72, 0.78, 1.0)
-	ceiling_light.light_energy = 0.8
-	ceiling_light.omni_range = 7.0
-	add_child(ceiling_light)
+	office_light = OmniLight3D.new()
+	office_light.position = Vector3(0, 3.65, 0)
+	office_light.light_color = Color(0.58, 0.68, 0.86)
+	office_light.light_energy = 0.62
+	office_light.omni_range = 7.0
+	add_child(office_light)
+	_add_office_details()
 	_spawn_mascots()
 
 func _spawn_mascots() -> void:
@@ -156,12 +164,16 @@ func _build_hud() -> void:
 	camera_title.add_theme_font_size_override("font_size",17)
 	column.add_child(camera_title)
 	camera_description = Label.new()
-	camera_description.custom_minimum_size = Vector2(410,90)
+	camera_description.custom_minimum_size = Vector2(410,22)
 	camera_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	camera_description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	camera_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	camera_description.add_theme_font_size_override("font_size",13)
+	camera_description.add_theme_font_size_override("font_size",10)
 	column.add_child(camera_description)
+	camera_view = TextureRect.new()
+	camera_view.custom_minimum_size = Vector2(410,190)
+	camera_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	camera_view.stretch_mode = TextureRect.STRETCH_SCALE
+	camera_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	column.add_child(camera_view)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(buttons)
@@ -239,10 +251,82 @@ func _add_box(object_name: String, box_position: Vector3, box_size: Vector3, col
 	add_child(body)
 	return mesh_instance
 
+
+func _add_office_details() -> void:
+	for i in range(5):
+		var x := -3.8 + float(i) * 1.9
+		_add_box("Server rack %d" % i, Vector3(x,1.1,-4.55), Vector3(0.72,2.2,0.48), Color(0.055,0.075,0.09))
+		_add_box("Server LED %d" % i, Vector3(x,1.65,-4.29), Vector3(0.08,0.08,0.025), Color(0.15,0.8,0.42), true)
+	var warning := OmniLight3D.new()
+	warning.position = Vector3(0,2.7,-4.0)
+	warning.light_color = Color(0.45,0.06,0.04)
+	warning.light_energy = 0.28
+	warning.omni_range = 4.0
+	add_child(warning)
+
+func _build_camera_feeds() -> void:
+	var positions := [Vector3(-2.8,2.0,-3.7),Vector3(0.0,2.1,-4.35),Vector3(0.0,2.0,-0.1)]
+	var targets := [Vector3(-1.8,1.0,-1.4),Vector3(0,1.0,-2.0),Vector3(0,1.0,-3.8)]
+	for i in range(3):
+		var viewport := SubViewport.new()
+		viewport.name = "SecurityFeed%d" % (i + 1)
+		viewport.size = Vector2i(410,190)
+		viewport.world_3d = get_viewport().world_3d
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(viewport)
+		var cam := Camera3D.new()
+		cam.position = positions[i]
+		cam.look_at(targets[i],Vector3.UP)
+		cam.fov = 72.0
+		viewport.add_child(cam)
+		camera_viewports.append(viewport)
+
+func _build_audio() -> void:
+	for i in range(4):
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		sfx_players.append(p)
+	var ambience := AudioStreamPlayer.new()
+	ambience.stream = _make_tone(48.0,2.0,0.035,true)
+	ambience.volume_db = -10.0
+	add_child(ambience)
+	ambience.play()
+
+func _make_tone(frequency: float, duration: float, volume: float, layered := false) -> AudioStreamWAV:
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	var count := int(stream.mix_rate * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(stream.mix_rate)
+		var sample := sin(TAU * frequency * t) * volume
+		if layered:
+			sample += sin(TAU * frequency * 1.51 * t) * volume * 0.2
+		bytes.encode_s16(i * 2,int(clampf(sample,-1.0,1.0) * 32767.0))
+	stream.data = bytes
+	return stream
+
+func _play_sfx(kind: int) -> void:
+	if sfx_players.is_empty():
+		return
+	var p: AudioStreamPlayer = sfx_players[kind % sfx_players.size()]
+	match kind:
+		0: p.stream = _make_tone(92.0,0.16,0.24)
+		1: p.stream = _make_tone(680.0,0.09,0.10,true)
+		2: p.stream = _make_tone(58.0,0.42,0.28)
+		_: p.stream = _make_tone(180.0,0.12,0.2)
+	p.play()
+
 func _process(delta: float) -> void:
 	if not game_started or paused or game_over:
 		return
 	night_seconds += delta
+	flicker_timer -= delta
+	if flicker_timer <= 0.0:
+		flicker_timer = rng.randf_range(0.08,0.45)
+		office_light.light_energy = rng.randf_range(0.42,0.72)
 	var hour := mini(5, int(night_seconds / 60.0))
 	status_label.text = "%02d:00 AM     NIGHT 1" % (12 if hour == 0 else hour)
 	var drain := 0.12
@@ -336,6 +420,7 @@ func _toggle_door(side: int) -> void:
 func _update_doors() -> void:
 	left_door_mesh.visible = left_door_closed
 	right_door_mesh.visible = right_door_closed
+	_play_sfx(0)
 
 func _open_camera() -> void:
 	camera_open = true
@@ -356,7 +441,10 @@ func _select_camera(index: int) -> void:
 
 func _update_camera_feed() -> void:
 	camera_title.text = room_names[selected_camera]
-	camera_description.text = "[ SIGNAL CONNECTED ]\n\n" + room_descriptions[selected_camera] + "\n\nUse 1, 2, or 3 to switch feeds."
+	camera_description.text = "[ LIVE FEED // " + str(selected_camera + 1) + " ]  " + room_descriptions[selected_camera]
+	if selected_camera < camera_viewports.size():
+		camera_view.texture = camera_viewports[selected_camera].get_texture()
+	_play_sfx(1)
 
 func _toggle_pause() -> void:
 	paused = not paused
