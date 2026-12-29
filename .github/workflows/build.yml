@@ -50,6 +50,7 @@ jobs:
         run: |
           mkdir -p dist/windows
           cp build/windows/FiveNightsAtTux.exe dist/windows/
+          cp packaging/windows/install.ps1 packaging/windows/uninstall.ps1 packaging/windows/README.txt dist/windows/
           cat > dist/windows/README.txt <<'EOF'
           Five Nights at Tux — Windows portable build
 
