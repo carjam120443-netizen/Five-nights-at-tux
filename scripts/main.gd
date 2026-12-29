@@ -77,6 +77,9 @@ func _build_world() -> void:
 	_add_box("Office back wall", Vector3(0,2,15.9), Vector3(10,4,0.25), Color(0.10,0.12,0.16))
 	_add_box("Office left wall", Vector3(-5,2,11), Vector3(0.25,4,9.8), Color(0.08,0.10,0.14))
 	_add_box("Office right wall", Vector3(5,2,11), Vector3(0.25,4,9.8), Color(0.08,0.10,0.14))
+	_add_box("Office front west wall",Vector3(-3.35,2,9.8),Vector3(3.3,4,0.25),Color(0.08,0.10,0.14))
+	_add_box("Office front center wall",Vector3(0,2,9.8),Vector3(1.2,4,0.25),Color(0.08,0.10,0.14))
+	_add_box("Office front east wall",Vector3(3.35,2,9.8),Vector3(3.3,4,0.25),Color(0.08,0.10,0.14))
 	_add_box("Dining divider west", Vector3(-10,2,-1), Vector3(0.2,4,14), Color(0.09,0.10,0.14))
 	_add_box("Dining divider east", Vector3(10,2,-1), Vector3(0.2,4,14), Color(0.09,0.10,0.14))
 	_add_box("Ceiling", Vector3(0,4,0), Vector3(36,0.2,34), Color(0.07,0.08,0.11))
@@ -86,10 +89,10 @@ func _build_world() -> void:
 	_add_box("CRT monitor casing", Vector3(0, 1.65, 11.0), Vector3(1.15, 0.85, 0.42), Color(0.16, 0.17, 0.18))
 	_add_box("CRT screen", Vector3(0, 1.67, 11.22), Vector3(0.96, 0.64, 0.025), Color(0.035, 0.13, 0.12), true)
 	_add_box("Keyboard", Vector3(0, 1.13, 11.9), Vector3(0.9, 0.06, 0.32), Color(0.10, 0.11, 0.12))
-	_add_box("Left door frame", Vector3(-4.72, 1.35, 10.0), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
-	_add_box("Right door frame", Vector3(4.72, 1.35, 10.0), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
-	left_door_mesh = _add_box("LEFT SECURITY DOOR", Vector3(-4.48, 1.35, 10.0), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
-	right_door_mesh = _add_box("RIGHT SECURITY DOOR", Vector3(4.48, 1.35, 10.0), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
+	_add_box("Left door frame", Vector3(-2.5, 1.35, 9.8), Vector3(1.65, 2.7, 0.18), Color(0.22, 0.23, 0.25))
+	_add_box("Right door frame", Vector3(2.5, 1.35, 9.8), Vector3(1.65, 2.7, 0.18), Color(0.22, 0.23, 0.25))
+	left_door_mesh = _add_box("LEFT SECURITY DOOR", Vector3(-2.5, 1.35, 9.8), Vector3(1.55, 2.55, 0.12), Color(0.28, 0.32, 0.36))
+	right_door_mesh = _add_box("RIGHT SECURITY DOOR", Vector3(2.5, 1.35, 9.8), Vector3(1.55, 2.55, 0.12), Color(0.28, 0.32, 0.36))
 	left_door_mesh.visible = false
 	right_door_mesh.visible = false
 	_add_box("Hall darkness", Vector3(0, 1.5, 15.72), Vector3(2.8, 2.9, 0.05), Color(0.015, 0.02, 0.03))
@@ -119,7 +122,7 @@ func _spawn_mascots() -> void:
 			Vector3(item.side * 3.8,0,-8.5),
 			Vector3(item.side * 4.8,0,-3.0),
 			Vector3(item.side * 4.8,0,3.5),
-			Vector3(item.side * 4.05,0,8.6)
+			Vector3(item.side * 2.5,0,8.6)
 		]
 		ai_data.append({"node":mascot,"route":route,"step":0,"wait":rng.randf_range(7.0,15.0),"side":int(item.side),"at_door":false})
 
@@ -261,6 +264,7 @@ func _add_box(object_name: String, box_position: Vector3, box_size: Vector3, col
 	var collision_shape := BoxShape3D.new()
 	collision_shape.size = box_size
 	collision.shape = collision_shape
+	body.name = object_name + "_Collision"
 	body.position = box_position
 	body.add_child(collision)
 	add_child(body)
@@ -404,8 +408,8 @@ func _process(delta: float) -> void:
 		_end_game(true)
 		return
 	_update_mascots(delta)
-	var left_near := player.global_position.distance_to(Vector3(-4.8,0,10.0)) < 2.0
-	var right_near := player.global_position.distance_to(Vector3(4.8,0,10.0)) < 2.0
+	var left_near := player.global_position.distance_to(Vector3(-2.5,0,9.8)) < 2.0
+	var right_near := player.global_position.distance_to(Vector3(2.5,0,9.8)) < 2.0
 	prompt_label.text = "WASD MOVE  •  E MONITOR  •  F LIGHT  •  Q LEFT DOOR%s  •  R RIGHT DOOR%s" % [" [CLOSED]" if left_door_closed else "", " [CLOSED]" if right_door_closed else ""]
 	if left_near or right_near:
 		prompt_label.text += "  •  STAND NEAR A DOOR TO TOGGLE IT"
@@ -503,6 +507,10 @@ func _toggle_door(side: int) -> void:
 func _update_doors() -> void:
 	left_door_mesh.visible = left_door_closed
 	right_door_mesh.visible = right_door_closed
+	var left_body := get_node_or_null("LEFT SECURITY DOOR_Collision") as StaticBody3D
+	var right_body := get_node_or_null("RIGHT SECURITY DOOR_Collision") as StaticBody3D
+	if left_body and left_body.get_child_count() > 0: (left_body.get_child(0) as CollisionShape3D).disabled = not left_door_closed
+	if right_body and right_body.get_child_count() > 0: (right_body.get_child(0) as CollisionShape3D).disabled = not right_door_closed
 	_play_sfx(0)
 
 func _open_camera() -> void:
