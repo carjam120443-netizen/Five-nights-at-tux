@@ -1,0 +1,79 @@
+name: Build Five Nights at Tux
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Export Windows and Linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Godot and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Import project resources
+        run: godot --headless --path . --editor --quit
+
+      - name: Export Linux build
+        run: |
+          mkdir -p build/linux
+          godot --headless --path . --export-release "Linux/X11" build/linux/FiveNightsAtTux.x86_64
+
+      - name: Export Windows build
+        run: |
+          mkdir -p build/windows
+          godot --headless --path . --export-release "Windows Desktop" build/windows/FiveNightsAtTux.exe
+
+      - name: Package Linux installer
+        run: |
+          mkdir -p dist/linux
+          cp build/linux/FiveNightsAtTux.x86_64 dist/linux/
+          cp packaging/linux/install.sh packaging/linux/uninstall.sh packaging/linux/README.txt dist/linux/
+          chmod +x dist/linux/FiveNightsAtTux.x86_64 dist/linux/install.sh dist/linux/uninstall.sh
+          tar -czf dist/Five-Nights-at-Tux-linux-x86_64.tar.gz -C dist/linux .
+
+      - name: Package Windows portable build
+        run: |
+          mkdir -p dist/windows
+          cp build/windows/FiveNightsAtTux.exe dist/windows/
+          cat > dist/windows/README.txt <<'EOF'
+          Five Nights at Tux — Windows portable build
+
+          Extract the ZIP and run FiveNightsAtTux.exe.
+          No installer or administrator privileges are required.
+          EOF
+          cd dist/windows
+          zip -r ../Five-Nights-at-Tux-windows-x86_64.zip .
+
+      - name: Upload build packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Five-Nights-at-Tux-builds
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
