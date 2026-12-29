@@ -6,29 +6,43 @@ const MASCOT_FACTORY = preload("res://scripts/mascots.gd")
 var player: OfficePlayer
 var prompt_label: Label
 var status_label: Label
+var power_label: Label
 var camera_panel: PanelContainer
 var camera_title: Label
 var camera_description: Label
 var crosshair: Label
-var pause_panel: PanelContainer
-var monitor_area: Area3D
+var menu_layer: Control
+var menu_panel: PanelContainer
+var menu_title: Label
+var menu_subtitle: Label
+var left_door_mesh: MeshInstance3D
+var right_door_mesh: MeshInstance3D
+var left_door_closed := false
+var right_door_closed := false
 var camera_open := false
 var paused := false
-var selected_camera := 1
+var game_started := false
+var game_over := false
+var selected_camera := 0
+var power := 100.0
+var night_seconds := 0.0
+var ai_data: Array[Dictionary] = []
+var rng := RandomNumberGenerator.new()
 var room_names := ["CAM 01 — SERVER HALL", "CAM 02 — STORAGE", "CAM 03 — MAIN CORRIDOR"]
 var room_descriptions := [
-	"Rows of humming servers. One status light keeps blinking.",
-	"Old computer parts sit beneath a flickering ceiling lamp.",
-	"The corridor stretches into darkness. Something may be moving."
+	"SERVER HALL // A weak light blinks between the racks.",
+	"STORAGE // Spare hardware. Something has disturbed the boxes.",
+	"MAIN CORRIDOR // The signal crackles. Keep watching."
 ]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	rng.randomize()
 	_build_world()
 	_build_player()
 	_build_hud()
-	_update_camera_feed()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_show_menu("FIVE NIGHTS AT TUX", "A quiet shift. Probably.")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _build_world() -> void:
 	var world_env := WorldEnvironment.new()
@@ -40,60 +54,55 @@ func _build_world() -> void:
 	environment.ambient_light_energy = 0.35
 	world_env.environment = environment
 	add_child(world_env)
-
 	_add_box("Floor", Vector3(0, -0.15, 0), Vector3(10, 0.3, 10), Color(0.12, 0.13, 0.16))
 	_add_box("Back wall", Vector3(0, 2, -5), Vector3(10, 4, 0.25), Color(0.10, 0.12, 0.16))
 	_add_box("Left wall", Vector3(-5, 2, 0), Vector3(0.25, 4, 10), Color(0.08, 0.10, 0.14))
 	_add_box("Right wall", Vector3(5, 2, 0), Vector3(0.25, 4, 10), Color(0.08, 0.10, 0.14))
 	_add_box("Ceiling", Vector3(0, 4, 0), Vector3(10, 0.2, 10), Color(0.07, 0.08, 0.11))
-
 	_add_box("Desk top", Vector3(0, 1.0, -1.65), Vector3(3.8, 0.16, 1.0), Color(0.20, 0.16, 0.13))
 	_add_box("Desk left leg", Vector3(-1.55, 0.48, -1.65), Vector3(0.12, 0.9, 0.12), Color(0.12, 0.10, 0.09))
 	_add_box("Desk right leg", Vector3(1.55, 0.48, -1.65), Vector3(0.12, 0.9, 0.12), Color(0.12, 0.10, 0.09))
-
 	_add_box("CRT monitor casing", Vector3(0, 1.65, -2.0), Vector3(1.15, 0.85, 0.42), Color(0.16, 0.17, 0.18))
 	_add_box("CRT screen", Vector3(0, 1.67, -1.775), Vector3(0.96, 0.64, 0.025), Color(0.035, 0.13, 0.12), true)
 	_add_box("Keyboard", Vector3(0, 1.13, -1.15), Vector3(0.9, 0.06, 0.32), Color(0.10, 0.11, 0.12))
-
-	_add_box("Door frame left", Vector3(-4.84, 1.35, -0.5), Vector3(0.08, 2.7, 1.7), Color(0.22, 0.23, 0.25))
-	_add_box("Door frame right", Vector3(4.84, 1.35, -0.5), Vector3(0.08, 2.7, 1.7), Color(0.22, 0.23, 0.25))
+	_add_box("Left door frame", Vector3(-4.72, 1.35, -0.5), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
+	_add_box("Right door frame", Vector3(4.72, 1.35, -0.5), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
+	left_door_mesh = _add_box("LEFT SECURITY DOOR", Vector3(-4.48, 1.35, -0.5), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
+	right_door_mesh = _add_box("RIGHT SECURITY DOOR", Vector3(4.48, 1.35, -0.5), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
+	left_door_mesh.visible = false
+	right_door_mesh.visible = false
 	_add_box("Hall darkness", Vector3(0, 1.5, -4.82), Vector3(2.8, 2.9, 0.05), Color(0.015, 0.02, 0.03))
-	_spawn_mascots()
-
 	var ceiling_light := OmniLight3D.new()
 	ceiling_light.position = Vector3(0, 3.65, 0)
 	ceiling_light.light_color = Color(0.72, 0.78, 1.0)
 	ceiling_light.light_energy = 0.8
 	ceiling_light.omni_range = 7.0
 	add_child(ceiling_light)
-
-	monitor_area = Area3D.new()
-	monitor_area.name = "MonitorInteractArea"
-	monitor_area.position = Vector3(0, 1.65, -1.75)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.5, 1.2, 1.1)
-	collision.shape = shape
-	monitor_area.add_child(collision)
-	add_child(monitor_area)
+	_spawn_mascots()
 
 func _spawn_mascots() -> void:
 	var cast := [
-		{"kind": "tux", "display_name": "Tux", "position": Vector3(-3.25, 0.0, -3.65)},
-		{"kind": "gnu", "display_name": "GNU", "position": Vector3(-1.10, 0.0, -3.72)},
-		{"kind": "beastie", "display_name": "BSD Beastie", "position": Vector3(1.10, 0.0, -3.72)},
-		{"kind": "glenda", "display_name": "Glenda", "position": Vector3(3.25, 0.0, -3.65)}
+		{"kind":"tux","name":"Tux","position":Vector3(-3.25,0,-3.65),"side":-1.0},
+		{"kind":"gnu","name":"GNU","position":Vector3(-1.10,0,-3.72),"side":-1.0},
+		{"kind":"beastie","name":"BSD Beastie","position":Vector3(1.10,0,-3.72),"side":1.0},
+		{"kind":"glenda","name":"Glenda","position":Vector3(3.25,0,-3.65),"side":1.0}
 	]
-	for character in cast:
-		var mascot: Node3D = MASCOT_FACTORY.create_mascot(character["kind"])
-		mascot.name = character["display_name"]
-		mascot.position = character["position"]
+	for item in cast:
+		var mascot: Node3D = MASCOT_FACTORY.create_mascot(item.kind)
+		mascot.name = item.name
+		mascot.position = item.position
 		add_child(mascot)
+		var route: Array[Vector3] = [
+			Vector3(item.position.x, 0, -2.85),
+			Vector3(item.side * 4.05, 0, -2.85),
+			Vector3(item.side * 4.05, 0, -0.75)
+		]
+		ai_data.append({"node":mascot,"route":route,"step":0,"wait":rng.randf_range(7.0,15.0),"side":int(item.side),"at_door":false})
 
 func _build_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	player.position = Vector3(0, 0.0, 2.5)
+	player.position = Vector3(0, 0, 2.5)
 	var capsule := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.32
@@ -106,31 +115,30 @@ func _build_player() -> void:
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-
 	crosshair = Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	crosshair.position = Vector2(-5, -12)
-	crosshair.add_theme_font_size_override("font_size", 18)
-	crosshair.add_theme_color_override("font_color", Color(0.75, 1.0, 0.88))
+	crosshair.position = Vector2(-5,-12)
+	crosshair.add_theme_font_size_override("font_size",18)
+	crosshair.add_theme_color_override("font_color",Color(0.75,1.0,0.88))
 	layer.add_child(crosshair)
-
 	prompt_label = Label.new()
-	prompt_label.text = "WASD MOVE  •  MOUSE LOOK  •  E USE MONITOR  •  F FLASHLIGHT"
 	prompt_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	prompt_label.offset_left = 10
-	prompt_label.offset_bottom = -10
-	prompt_label.add_theme_font_size_override("font_size", 10)
-	prompt_label.add_theme_color_override("font_color", Color(0.68, 0.75, 0.78))
+	prompt_label.offset_bottom = -8
+	prompt_label.add_theme_font_size_override("font_size",10)
+	prompt_label.add_theme_color_override("font_color",Color(0.68,0.75,0.78))
 	layer.add_child(prompt_label)
-
 	status_label = Label.new()
-	status_label.text = "12:00 AM     NIGHT 1"
-	status_label.position = Vector2(12, 10)
-	status_label.add_theme_font_size_override("font_size", 12)
-	status_label.add_theme_color_override("font_color", Color(0.75, 1.0, 0.82))
+	status_label.position = Vector2(12,10)
+	status_label.add_theme_font_size_override("font_size",12)
+	status_label.add_theme_color_override("font_color",Color(0.75,1.0,0.82))
 	layer.add_child(status_label)
-
+	power_label = Label.new()
+	power_label.position = Vector2(12,30)
+	power_label.add_theme_font_size_override("font_size",11)
+	power_label.add_theme_color_override("font_color",Color(0.75,1.0,0.82))
+	layer.add_child(power_label)
 	camera_panel = PanelContainer.new()
 	camera_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	camera_panel.offset_left = -230
@@ -139,68 +147,69 @@ func _build_hud() -> void:
 	camera_panel.offset_bottom = 130
 	camera_panel.visible = false
 	layer.add_child(camera_panel)
-
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.015, 0.025, 0.025, 0.97)
-	panel_style.border_color = Color(0.25, 0.65, 0.48)
-	panel_style.set_border_width_all(2)
-	panel_style.content_margin_left = 16
-	panel_style.content_margin_right = 16
-	panel_style.content_margin_top = 12
-	panel_style.content_margin_bottom = 12
-	camera_panel.add_theme_stylebox_override("panel", panel_style)
-
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation",10)
 	camera_panel.add_child(column)
-
 	camera_title = Label.new()
 	camera_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	camera_title.add_theme_font_size_override("font_size", 17)
-	camera_title.add_theme_color_override("font_color", Color(0.45, 1.0, 0.72))
+	camera_title.add_theme_font_size_override("font_size",17)
 	column.add_child(camera_title)
-
 	camera_description = Label.new()
-	camera_description.custom_minimum_size = Vector2(410, 90)
+	camera_description.custom_minimum_size = Vector2(410,90)
 	camera_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	camera_description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	camera_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	camera_description.add_theme_font_size_override("font_size", 13)
-	camera_description.add_theme_color_override("font_color", Color(0.78, 0.84, 0.80))
+	camera_description.add_theme_font_size_override("font_size",13)
 	column.add_child(camera_description)
-
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 12)
 	column.add_child(buttons)
-	_add_camera_button(buttons, "1", 0)
-	_add_camera_button(buttons, "2", 1)
-	_add_camera_button(buttons, "3", 2)
-
-	var close_button := Button.new()
-	close_button.text = "LOWER MONITOR  [E]"
-	close_button.pressed.connect(_close_camera)
-	column.add_child(close_button)
-
-	pause_panel = PanelContainer.new()
-	pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	pause_panel.offset_left = -120
-	pause_panel.offset_top = -45
-	pause_panel.offset_right = 120
-	pause_panel.offset_bottom = 45
-	pause_panel.visible = false
-	layer.add_child(pause_panel)
-	var pause_text := Label.new()
-	pause_text.text = "PAUSED\nPress ESC to resume"
-	pause_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pause_panel.add_child(pause_text)
-
-func _add_camera_button(parent: HBoxContainer, button_text: String, index: int) -> void:
-	var button := Button.new()
-	button.text = "CAM " + button_text
-	button.pressed.connect(_select_camera.bind(index))
-	parent.add_child(button)
+	for i in range(3):
+		var button := Button.new()
+		button.text = "CAM " + str(i + 1)
+		button.pressed.connect(_select_camera.bind(i))
+		buttons.add_child(button)
+	var lower := Button.new()
+	lower.text = "LOWER MONITOR [E]"
+	lower.pressed.connect(_close_camera)
+	column.add_child(lower)
+	menu_layer = Control.new()
+	menu_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(menu_layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0,0,0,0.82)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(shade)
+	menu_panel = PanelContainer.new()
+	menu_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	menu_panel.offset_left = -190
+	menu_panel.offset_top = -105
+	menu_panel.offset_right = 190
+	menu_panel.offset_bottom = 105
+	menu_layer.add_child(menu_panel)
+	var menu_box := VBoxContainer.new()
+	menu_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	menu_box.add_theme_constant_override("separation",12)
+	menu_panel.add_child(menu_box)
+	menu_title = Label.new()
+	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_title.add_theme_font_size_override("font_size",24)
+	menu_title.add_theme_color_override("font_color",Color(0.55,1.0,0.72))
+	menu_box.add_child(menu_title)
+	menu_subtitle = Label.new()
+	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_subtitle.add_theme_font_size_override("font_size",11)
+	menu_box.add_child(menu_subtitle)
+	var play := Button.new()
+	play.text = "▶  START NIGHT 1"
+	play.custom_minimum_size = Vector2(180,38)
+	play.pressed.connect(_start_game)
+	menu_box.add_child(play)
+	var controls := Label.new()
+	controls.text = "WASD MOVE   MOUSE LOOK\nE MONITOR   F FLASHLIGHT\nQ LEFT DOOR   R RIGHT DOOR   ESC PAUSE"
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.add_theme_font_size_override("font_size",10)
+	menu_box.add_child(controls)
 
 func _add_box(object_name: String, box_position: Vector3, box_size: Vector3, color: Color, emissive := false) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
@@ -218,40 +227,109 @@ func _add_box(object_name: String, box_position: Vector3, box_size: Vector3, col
 		material.emission_energy_multiplier = 0.7
 	mesh_instance.material_override = material
 	add_child(mesh_instance)
-
-	var static_body := StaticBody3D.new()
-	static_body.name = object_name + "Collision"
+	var body := StaticBody3D.new()
 	var collision := CollisionShape3D.new()
 	var collision_shape := BoxShape3D.new()
 	collision_shape.size = box_size
 	collision.shape = collision_shape
-	static_body.position = box_position
-	static_body.add_child(collision)
-	add_child(static_body)
+	body.position = box_position
+	body.add_child(collision)
+	add_child(body)
 	return mesh_instance
 
-func _process(_delta: float) -> void:
-	if camera_open or paused:
+func _process(delta: float) -> void:
+	if not game_started or paused or game_over:
 		return
-	var can_use := player.global_position.distance_to(monitor_area.global_position) < 2.7
-	prompt_label.modulate = Color(0.8, 1.0, 0.85) if can_use else Color(0.68, 0.75, 0.78)
+	night_seconds += delta
+	var hour := mini(5, int(night_seconds / 60.0))
+	status_label.text = "%02d:00 AM     NIGHT 1" % (12 if hour == 0 else hour)
+	var drain := 0.12
+	if left_door_closed: drain += 0.22
+	if right_door_closed: drain += 0.22
+	if player.flashlight_on: drain += 0.08
+	power = maxf(0.0, power - drain * delta)
+	power_label.text = "POWER  %03d%%" % int(ceil(power))
+	if power <= 0.0:
+		left_door_closed = false
+		right_door_closed = false
+		_update_doors()
+		player.flashlight_on = false
+		player.flashlight.visible = false
+		power_label.text = "POWER OUT"
+	if night_seconds >= 360.0:
+		_end_game(true)
+		return
+	_update_mascots(delta)
+	var left_near := player.global_position.distance_to(Vector3(-3.8,0,-0.5)) < 2.0
+	var right_near := player.global_position.distance_to(Vector3(3.8,0,-0.5)) < 2.0
+	prompt_label.text = "WASD MOVE  •  E MONITOR  •  F LIGHT  •  Q LEFT DOOR%s  •  R RIGHT DOOR%s" % [" [CLOSED]" if left_door_closed else "", " [CLOSED]" if right_door_closed else ""]
+	if left_near or right_near:
+		prompt_label.text += "  •  STAND NEAR A DOOR TO TOGGLE IT"
+
+func _update_mascots(delta: float) -> void:
+	for i in range(ai_data.size()):
+		var data: Dictionary = ai_data[i]
+		var mascot: Node3D = data.node
+		if bool(data.at_door):
+			continue
+		data.wait = float(data.wait) - delta
+		if float(data.wait) <= 0.0:
+			var route: Array = data.route
+			var step: int = int(data.step)
+			if step < route.size():
+				var target: Vector3 = route[step]
+				mascot.position = mascot.position.move_toward(target, delta * (0.42 + night_seconds / 900.0))
+				var face := target - mascot.position
+				if face.length_squared() > 0.02:
+					mascot.rotation.y = lerp_angle(mascot.rotation.y, atan2(-face.x, -face.z), delta * 2.0)
+				if mascot.position.distance_to(target) < 0.08:
+					data.step = step + 1
+					data.wait = rng.randf_range(1.0,3.5)
+				if int(data.step) >= route.size():
+					data.at_door = true
+					var blocked := left_door_closed if int(data.side) < 0 else right_door_closed
+					if not blocked:
+						_end_game(false)
+						return
+					data.wait = 5.0
+					data.at_door = false
+					data.step = 0
+					mascot.position = Vector3(-3.25 if int(data.side) < 0 else 3.25,0,-3.65)
+					data.wait = rng.randf_range(8.0,14.0)
+		ai_data[i] = data
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not game_started or game_over:
+		if event.is_action_pressed("pause_game") and menu_layer.visible:
+			return
+		return
 	if event.is_action_pressed("interact"):
-		if camera_open:
-			_close_camera()
-		elif player.global_position.distance_to(monitor_area.global_position) < 2.7:
-			_open_camera()
+		if camera_open: _close_camera()
+		elif player.global_position.distance_to(monitor_area_position()) < 2.7: _open_camera()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("flashlight") and not camera_open and not paused:
-		player.toggle_flashlight()
+	elif event.is_action_pressed("flashlight") and not camera_open:
+		if power > 0.0: player.toggle_flashlight()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause_game"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and not camera_open:
+		if event.keycode == KEY_Q: _toggle_door(-1)
+		elif event.keycode == KEY_R: _toggle_door(1)
 	elif event is InputEventKey and event.pressed and camera_open:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_3:
-			_select_camera(event.keycode - KEY_1)
+		if event.keycode >= KEY_1 and event.keycode <= KEY_3: _select_camera(event.keycode - KEY_1)
+
+var monitor_area_position := func() -> Vector3: return Vector3(0,1.65,-1.75)
+
+func _toggle_door(side: int) -> void:
+	if power <= 0.0: return
+	if side < 0: left_door_closed = not left_door_closed
+	else: right_door_closed = not right_door_closed
+	_update_doors()
+
+func _update_doors() -> void:
+	left_door_mesh.visible = left_door_closed
+	right_door_mesh.visible = right_door_closed
 
 func _open_camera() -> void:
 	camera_open = true
@@ -264,11 +342,10 @@ func _close_camera() -> void:
 	camera_open = false
 	camera_panel.visible = false
 	crosshair.visible = true
-	if not paused:
-		player.set_look_enabled(true)
+	if not paused: player.set_look_enabled(true)
 
 func _select_camera(index: int) -> void:
-	selected_camera = clampi(index, 0, 2)
+	selected_camera = clampi(index,0,2)
 	_update_camera_feed()
 
 func _update_camera_feed() -> void:
@@ -277,12 +354,39 @@ func _update_camera_feed() -> void:
 
 func _toggle_pause() -> void:
 	paused = not paused
-	pause_panel.visible = paused
-	get_tree().paused = paused
 	if paused:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_show_menu("PAUSED","Press RESUME to return to the office.")
 	else:
-		if camera_open:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		else:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		menu_layer.visible = false
+		if not camera_open: player.set_look_enabled(true)
+		else: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _show_menu(title: String, subtitle: String) -> void:
+	menu_title.text = title
+	menu_subtitle.text = subtitle
+	menu_layer.visible = true
+	var play_button := menu_panel.find_child("StartButton",true,false)
+	if play_button: play_button.queue_free()
+
+func _start_game() -> void:
+	game_started = true
+	paused = false
+	menu_layer.visible = false
+	night_seconds = 0.0
+	power = 100.0
+	player.set_look_enabled(true)
+	status_label.text = "12:00 AM     NIGHT 1"
+	power_label.text = "POWER  100%"
+
+func _end_game(won: bool) -> void:
+	game_over = true
+	game_started = false
+	camera_open = false
+	camera_panel.visible = false
+	player.set_look_enabled(false)
+	_show_menu("6:00 AM — YOU MADE IT" if won else "SIGNAL LOST", "Night 1 complete." if won else "A mascot reached the office. Try closing the correct door.")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		get_tree().quit()
