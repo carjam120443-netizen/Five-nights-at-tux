@@ -4,28 +4,50 @@ A 3D, PS1-inspired survival-horror fan game starring GNU/Linux and Unix mascots.
 
 ## Current status
 
-**Prototype 0.1 — First-person office**
+**Prototype 0.2 — First-person office and mascot cast**
 
-The initial prototype includes:
-- A low-resolution 3D security office built from primitive geometry.
+Included:
+- Low-resolution 3D security office built from procedural geometry.
 - First-person WASD movement and mouse look.
-- A toggleable flashlight.
-- An interactable CRT security monitor with three selectable camera feeds.
-- A retro low-resolution viewport.
+- Toggleable flashlight and interactive CRT monitor.
+- Three selectable prototype camera feeds.
+- Original low-poly 3D models for Tux, GNU, BSD Beastie, and Glenda.
+- Subtle idle animation for the mascot models.
+- Godot Compatibility renderer and 640×360 internal viewport.
 
-This is an early playable foundation. Character AI, night progression, doors, power management, sound design, and original character models are not implemented yet.
+The mascot models are currently showcase characters in the office. Character pathfinding/attack AI, functional camera-room rendering, night progression, doors, power management, sound design, and jumpscare systems are still planned.
 
-## Requirements
+## Play from source
 
-- Godot Engine 4.3 or newer.
-- No external assets or plugins are required for the prototype.
-
-## Run
-
-1. Download or clone this repository.
-2. Open Godot Project Manager.
-3. Import the folder containing `project.godot`.
+1. Install Godot 4.4.1 or newer.
+2. Clone or download this repository.
+3. Import the folder containing `project.godot` in Godot Project Manager.
 4. Open the project and press **F6** or **F5**.
+
+No external asset packs or plugins are required.
+
+## Download a build
+
+GitHub Actions automatically exports Windows and Linux builds on pushes to `main`. Open the repository's **Actions** tab and download the latest `Five-Nights-at-Tux-builds` artifact.
+
+Tagged versions (for example, `v0.2.0`) publish downloadable release packages automatically.
+
+### Linux
+
+1. Download `Five-Nights-at-Tux-linux-x86_64.tar.gz`.
+2. Extract it.
+3. Open a terminal in the extracted folder.
+4. Run `./install.sh`.
+
+The installer is per-user: it installs into `~/.local/share` and adds an application-menu entry. It does not require root or administrator privileges. Run `./uninstall.sh` from the extracted package to remove it.
+
+### Windows
+
+1. Download `Five-Nights-at-Tux-windows-x86_64.zip`.
+2. Extract it.
+3. Run `FiveNightsAtTux.exe`.
+
+The Windows build is portable and does not require an installer or administrator privileges.
 
 ## Controls
 
@@ -40,9 +62,9 @@ This is an early playable foundation. Character AI, night progression, doors, po
 
 Click the game window to capture the mouse again if needed.
 
-## Style
+## Visual style
 
-The project uses Godot's Compatibility renderer and a 640×360 internal viewport as a starting point for a retro low-resolution look. Original models, textures, sound, and visual effects will be added as development continues.
+The project uses Godot's Compatibility renderer and a 640×360 internal viewport for a retro low-resolution look. Character meshes are original procedural low-poly interpretations; additional textures, models, lighting effects, environments, and audio will be developed over time.
 
 ## License
 
