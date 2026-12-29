@@ -288,6 +288,7 @@ func _build_audio() -> void:
 		sfx_players.append(p)
 	var ambience := AudioStreamPlayer.new()
 	ambience.stream = _make_tone(48.0,2.0,0.035,true)
+	ambience.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	ambience.volume_db = -10.0
 	add_child(ambience)
 	ambience.play()
@@ -357,6 +358,17 @@ func _update_mascots(delta: float) -> void:
 		var data: Dictionary = ai_data[i]
 		var mascot: Node3D = data.node
 		if bool(data.at_door):
+			data.wait = float(data.wait) - delta
+			if float(data.wait) <= 0.0:
+				var door_blocked := left_door_closed if int(data.side) < 0 else right_door_closed
+				if not door_blocked:
+					_end_game(false)
+					return
+				data.at_door = false
+				data.step = 0
+				mascot.position = Vector3(-3.25 if int(data.side) < 0 else 3.25,0,-3.65)
+				data.wait = rng.randf_range(8.0,14.0)
+			ai_data[i] = data
 			continue
 		data.wait = float(data.wait) - delta
 		if float(data.wait) > 0.0:
