@@ -280,6 +280,7 @@ func _update_mascots(delta: float) -> void:
 			var step: int = int(data.step)
 			if step < route.size():
 				var target: Vector3 = route[step]
+				mascot.set("moving", true)
 				mascot.position = mascot.position.move_toward(target, delta * (0.42 + night_seconds / 900.0))
 				var face := target - mascot.position
 				if face.length_squared() > 0.02:
@@ -359,6 +360,7 @@ func _toggle_pause() -> void:
 	paused = not paused
 	get_tree().paused = paused
 	if paused:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_show_menu("PAUSED","Press RESUME to return to the office.")
 	else:
 		menu_layer.visible = false
@@ -400,6 +402,7 @@ func _start_game() -> void:
 		data.step = 0
 		data.wait = rng.randf_range(7.0,15.0)
 		data.at_door = false
+		mascot.set("moving", false)
 		ai_data[i] = data
 	player.set_look_enabled(true)
 	status_label.text = "12:00 AM     NIGHT 1"
