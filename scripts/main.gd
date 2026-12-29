@@ -388,15 +388,9 @@ func _update_mascots(delta: float) -> void:
 					data.wait = rng.randf_range(1.0,3.5)
 				if int(data.step) >= route.size():
 					data.at_door = true
-					var blocked := left_door_closed if int(data.side) < 0 else right_door_closed
-					if not blocked:
-						_end_game(false)
-						return
-					data.wait = 5.0
-					data.at_door = false
-					data.step = 0
-					mascot.position = Vector3(-3.25 if int(data.side) < 0 else 3.25,0,-3.65)
-					data.wait = rng.randf_range(8.0,14.0)
+					mascot.set("moving", false)
+					_play_sfx(2)
+					data.wait = 4.0
 		ai_data[i] = data
 
 func _unhandled_input(event: InputEvent) -> void:
