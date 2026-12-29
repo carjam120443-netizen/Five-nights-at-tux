@@ -12,6 +12,10 @@ var camera_title: Label
 var camera_description: Label
 var camera_view: TextureRect
 var camera_viewports: Array[SubViewport] = []
+var jumpscare_active := false
+var jumpscare_timer := 0.0
+var jumpscare_mascot: Node3D
+var jumpscare_overlay: ColorRect
 var sfx_players: Array[AudioStreamPlayer] = []
 var office_light: OmniLight3D
 var flicker_timer := 0.0
@@ -34,11 +38,14 @@ var power := 100.0
 var night_seconds := 0.0
 var ai_data: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
-var room_names := ["CAM 01 — SERVER HALL", "CAM 02 — STORAGE", "CAM 03 — MAIN CORRIDOR"]
+var room_names := ["CAM 01 — SHOW STAGE", "CAM 02 — DINING ROOM", "CAM 03 — ARCADE", "CAM 04 — KITCHEN", "CAM 05 — WEST HALL", "CAM 06 — EAST HALL"]
 var room_descriptions := [
-	"SERVER HALL // A weak light blinks between the racks.",
-	"STORAGE // Spare hardware. Something has disturbed the boxes.",
-	"MAIN CORRIDOR // The signal crackles. Keep watching."
+	"SHOW STAGE // The mascots begin their shift here.",
+	"DINING ROOM // Tables, party supplies and dark corners.",
+	"ARCADE // Cabinet screens flicker in the dark.",
+	"KITCHEN // The camera signal is unstable.",
+	"WEST HALL // This route leads to the left office door.",
+	"EAST HALL // This route leads to the right office door."
 ]
 
 func _ready() -> void:
@@ -62,26 +69,32 @@ func _build_world() -> void:
 	environment.ambient_light_energy = 0.35
 	world_env.environment = environment
 	add_child(world_env)
-	_add_box("Floor", Vector3(0, -0.15, 0), Vector3(10, 0.3, 10), Color(0.12, 0.13, 0.16))
-	_add_box("Back wall", Vector3(0, 2, -5), Vector3(10, 4, 0.25), Color(0.10, 0.12, 0.16))
-	_add_box("Left wall", Vector3(-5, 2, 0), Vector3(0.25, 4, 10), Color(0.08, 0.10, 0.14))
-	_add_box("Right wall", Vector3(5, 2, 0), Vector3(0.25, 4, 10), Color(0.08, 0.10, 0.14))
-	_add_box("Ceiling", Vector3(0, 4, 0), Vector3(10, 0.2, 10), Color(0.07, 0.08, 0.11))
-	_add_box("Desk top", Vector3(0, 1.0, -1.65), Vector3(3.8, 0.16, 1.0), Color(0.20, 0.16, 0.13))
-	_add_box("Desk left leg", Vector3(-1.55, 0.48, -1.65), Vector3(0.12, 0.9, 0.12), Color(0.12, 0.10, 0.09))
-	_add_box("Desk right leg", Vector3(1.55, 0.48, -1.65), Vector3(0.12, 0.9, 0.12), Color(0.12, 0.10, 0.09))
-	_add_box("CRT monitor casing", Vector3(0, 1.65, -2.0), Vector3(1.15, 0.85, 0.42), Color(0.16, 0.17, 0.18))
-	_add_box("CRT screen", Vector3(0, 1.67, -1.775), Vector3(0.96, 0.64, 0.025), Color(0.035, 0.13, 0.12), true)
-	_add_box("Keyboard", Vector3(0, 1.13, -1.15), Vector3(0.9, 0.06, 0.32), Color(0.10, 0.11, 0.12))
-	_add_box("Left door frame", Vector3(-4.72, 1.35, -0.5), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
-	_add_box("Right door frame", Vector3(4.72, 1.35, -0.5), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
-	left_door_mesh = _add_box("LEFT SECURITY DOOR", Vector3(-4.48, 1.35, -0.5), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
-	right_door_mesh = _add_box("RIGHT SECURITY DOOR", Vector3(4.48, 1.35, -0.5), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
+	_add_box("Pizzeria floor", Vector3(0,-0.15,0), Vector3(36,0.3,34), Color(0.12,0.13,0.16))
+	_add_box("North wall", Vector3(0,2,-17), Vector3(36,4,0.25), Color(0.10,0.12,0.16))
+	_add_box("South wall", Vector3(0,2,17), Vector3(36,4,0.25), Color(0.10,0.12,0.16))
+	_add_box("West outer wall", Vector3(-18,2,0), Vector3(0.25,4,34), Color(0.08,0.10,0.14))
+	_add_box("East outer wall", Vector3(18,2,0), Vector3(0.25,4,34), Color(0.08,0.10,0.14))
+	_add_box("Office back wall", Vector3(0,2,15.9), Vector3(10,4,0.25), Color(0.10,0.12,0.16))
+	_add_box("Office left wall", Vector3(-5,2,11), Vector3(0.25,4,9.8), Color(0.08,0.10,0.14))
+	_add_box("Office right wall", Vector3(5,2,11), Vector3(0.25,4,9.8), Color(0.08,0.10,0.14))
+	_add_box("Dining divider west", Vector3(-10,2,-1), Vector3(0.2,4,14), Color(0.09,0.10,0.14))
+	_add_box("Dining divider east", Vector3(10,2,-1), Vector3(0.2,4,14), Color(0.09,0.10,0.14))
+	_add_box("Ceiling", Vector3(0,4,0), Vector3(36,0.2,34), Color(0.07,0.08,0.11))
+	_add_box("Desk top", Vector3(0, 1.0, 11.4), Vector3(3.8, 0.16, 1.0), Color(0.20, 0.16, 0.13))
+	_add_box("Desk left leg", Vector3(-1.55, 0.48, 11.4), Vector3(0.12, 0.9, 0.12), Color(0.12, 0.10, 0.09))
+	_add_box("Desk right leg", Vector3(1.55, 0.48, 11.4), Vector3(0.12, 0.9, 0.12), Color(0.12, 0.10, 0.09))
+	_add_box("CRT monitor casing", Vector3(0, 1.65, 11.0), Vector3(1.15, 0.85, 0.42), Color(0.16, 0.17, 0.18))
+	_add_box("CRT screen", Vector3(0, 1.67, 11.22), Vector3(0.96, 0.64, 0.025), Color(0.035, 0.13, 0.12), true)
+	_add_box("Keyboard", Vector3(0, 1.13, 11.9), Vector3(0.9, 0.06, 0.32), Color(0.10, 0.11, 0.12))
+	_add_box("Left door frame", Vector3(-4.72, 1.35, 10.0), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
+	_add_box("Right door frame", Vector3(4.72, 1.35, 10.0), Vector3(0.18, 2.7, 1.8), Color(0.22, 0.23, 0.25))
+	left_door_mesh = _add_box("LEFT SECURITY DOOR", Vector3(-4.48, 1.35, 10.0), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
+	right_door_mesh = _add_box("RIGHT SECURITY DOOR", Vector3(4.48, 1.35, 10.0), Vector3(0.12, 2.55, 1.55), Color(0.28, 0.32, 0.36))
 	left_door_mesh.visible = false
 	right_door_mesh.visible = false
-	_add_box("Hall darkness", Vector3(0, 1.5, -4.82), Vector3(2.8, 2.9, 0.05), Color(0.015, 0.02, 0.03))
+	_add_box("Hall darkness", Vector3(0, 1.5, 15.72), Vector3(2.8, 2.9, 0.05), Color(0.015, 0.02, 0.03))
 	office_light = OmniLight3D.new()
-	office_light.position = Vector3(0, 3.65, 0)
+	office_light.position = Vector3(0, 3.65, 11)
 	office_light.light_color = Color(0.58, 0.68, 0.86)
 	office_light.light_energy = 0.62
 	office_light.omni_range = 7.0
@@ -91,10 +104,10 @@ func _build_world() -> void:
 
 func _spawn_mascots() -> void:
 	var cast := [
-		{"kind":"tux","name":"Tux","position":Vector3(-3.25,0,-3.65),"side":-1.0},
-		{"kind":"gnu","name":"GNU","position":Vector3(-1.10,0,-3.72),"side":-1.0},
-		{"kind":"beastie","name":"BSD Beastie","position":Vector3(1.10,0,-3.72),"side":1.0},
-		{"kind":"glenda","name":"Glenda","position":Vector3(3.25,0,-3.65),"side":1.0}
+		{"kind":"tux","name":"Tux","position":Vector3(-3.0,0,-13.0),"side":-1.0},
+		{"kind":"gnu","name":"GNU","position":Vector3(-1.0,0,-13.0),"side":-1.0},
+		{"kind":"beastie","name":"BSD Beastie","position":Vector3(1.0,0,-13.0),"side":1.0},
+		{"kind":"glenda","name":"Glenda","position":Vector3(3.0,0,-13.0),"side":1.0}
 	]
 	for item in cast:
 		var mascot: Node3D = MASCOT_FACTORY.create_mascot(item.kind)
@@ -102,16 +115,17 @@ func _spawn_mascots() -> void:
 		mascot.position = item.position
 		add_child(mascot)
 		var route: Array[Vector3] = [
-			Vector3(item.position.x, 0, -2.85),
-			Vector3(item.side * 4.05, 0, -2.85),
-			Vector3(item.side * 4.05, 0, -0.75)
+			Vector3(item.side * 3.8,0,-8.5),
+			Vector3(item.side * 4.8,0,-3.0),
+			Vector3(item.side * 4.8,0,3.5),
+			Vector3(item.side * 4.05,0,8.6)
 		]
 		ai_data.append({"node":mascot,"route":route,"step":0,"wait":rng.randf_range(7.0,15.0),"side":int(item.side),"at_door":false})
 
 func _build_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	player.position = Vector3(0, 0, 2.5)
+	player.position = Vector3(0, 0, 12.8)
 	var capsule := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.32
@@ -177,7 +191,7 @@ func _build_hud() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(buttons)
-	for i in range(3):
+	for i in range(6):
 		var button := Button.new()
 		button.text = "CAM " + str(i + 1)
 		button.pressed.connect(_select_camera.bind(i))
@@ -265,9 +279,9 @@ func _add_office_details() -> void:
 	add_child(warning)
 
 func _build_camera_feeds() -> void:
-	var positions := [Vector3(-2.8,2.0,-3.7),Vector3(0.0,2.1,-4.35),Vector3(0.0,2.0,-0.1)]
-	var targets := [Vector3(-1.8,1.0,-1.4),Vector3(0,1.0,-2.0),Vector3(0,1.0,-3.8)]
-	for i in range(3):
+	var positions := [Vector3(0,3.6,-15.0),Vector3(0,3.6,-4.5),Vector3(-13,3.6,-4.0),Vector3(13,3.6,-4.0),Vector3(-8,3.6,5.0),Vector3(8,3.6,5.0)]
+	var targets := [Vector3(0,1,-10),Vector3(0,1,-1),Vector3(-8,1,-3),Vector3(8,1,-3),Vector3(-5,1,8),Vector3(5,1,8)]
+	for i in range(6):
 		var viewport := SubViewport.new()
 		viewport.name = "SecurityFeed%d" % (i + 1)
 		viewport.size = Vector2i(410,190)
@@ -321,6 +335,16 @@ func _play_sfx(kind: int) -> void:
 	p.play()
 
 func _process(delta: float) -> void:
+	if jumpscare_active:
+		jumpscare_timer -= delta
+		if is_instance_valid(jumpscare_mascot):
+			var progress := 1.0 - maxf(jumpscare_timer,0.0) / 0.85
+			jumpscare_mascot.position = Vector3(0,-0.1,-maxf(0.18,1.0 - progress * 0.8))
+			jumpscare_mascot.scale = Vector3.ONE * (1.0 + progress * 0.9)
+		if jumpscare_timer <= 0.0:
+			jumpscare_active = false
+			_end_game(false)
+		return
 	if not game_started or paused or game_over:
 		return
 	night_seconds += delta
@@ -347,8 +371,8 @@ func _process(delta: float) -> void:
 		_end_game(true)
 		return
 	_update_mascots(delta)
-	var left_near := player.global_position.distance_to(Vector3(-3.8,0,-0.5)) < 2.0
-	var right_near := player.global_position.distance_to(Vector3(3.8,0,-0.5)) < 2.0
+	var left_near := player.global_position.distance_to(Vector3(-4.8,0,10.0)) < 2.0
+	var right_near := player.global_position.distance_to(Vector3(4.8,0,10.0)) < 2.0
 	prompt_label.text = "WASD MOVE  •  E MONITOR  •  F LIGHT  •  Q LEFT DOOR%s  •  R RIGHT DOOR%s" % [" [CLOSED]" if left_door_closed else "", " [CLOSED]" if right_door_closed else ""]
 	if left_near or right_near:
 		prompt_label.text += "  •  STAND NEAR A DOOR TO TOGGLE IT"
@@ -358,16 +382,20 @@ func _update_mascots(delta: float) -> void:
 		var data: Dictionary = ai_data[i]
 		var mascot: Node3D = data.node
 		if bool(data.at_door):
-			data.wait = float(data.wait) - delta
-			if float(data.wait) <= 0.0:
-				var door_blocked := left_door_closed if int(data.side) < 0 else right_door_closed
-				if not door_blocked:
-					_end_game(false)
+			var door_blocked := left_door_closed if int(data.side) < 0 else right_door_closed
+			if not door_blocked:
+				mascot.set("moving",true)
+				mascot.position = mascot.position.move_toward(player.global_position,delta * 2.5)
+				if mascot.global_position.distance_to(player.global_position) < 1.65:
+					_trigger_jumpscare(mascot)
 					return
-				data.at_door = false
-				data.step = 0
-				mascot.position = Vector3(-3.25 if int(data.side) < 0 else 3.25,0,-3.65)
-				data.wait = rng.randf_range(8.0,14.0)
+			else:
+				data.wait = float(data.wait) - delta
+				if float(data.wait) <= 0.0:
+					data.at_door = false
+					data.step = 0
+					mascot.position = Vector3(-3.0 if int(data.side) < 0 else 3.0,0,-13.0)
+					data.wait = rng.randf_range(8.0,14.0)
 			ai_data[i] = data
 			continue
 		data.wait = float(data.wait) - delta
@@ -412,10 +440,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_Q: _toggle_door(-1)
 		elif event.keycode == KEY_R: _toggle_door(1)
 	elif event is InputEventKey and event.pressed and camera_open:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_3: _select_camera(event.keycode - KEY_1)
+		if event.keycode >= KEY_1 and event.keycode <= KEY_6: _select_camera(event.keycode - KEY_1)
 
 func _monitor_position() -> Vector3:
-	return Vector3(0,1.65,-1.75)
+	return Vector3(0,1.65,11.0)
+
+func _trigger_jumpscare(mascot: Node3D) -> void:
+	if jumpscare_active: return
+	jumpscare_active = true
+	jumpscare_timer = 0.85
+	jumpscare_mascot = mascot
+	camera_open = false
+	camera_panel.visible = false
+	crosshair.visible = false
+	mascot.reparent(player.camera)
+	mascot.position = Vector3(0,-0.1,-1.0)
+	mascot.rotation = Vector3.ZERO
+	mascot.scale = Vector3.ONE * 1.15
+	player.set_look_enabled(false)
+	_play_sfx(2)
+
 
 func _toggle_door(side: int) -> void:
 	if power <= 0.0: return
@@ -481,6 +525,8 @@ func _menu_action() -> void:
 func _start_game() -> void:
 	game_started = true
 	game_over = false
+	jumpscare_active = false
+	jumpscare_mascot = null
 	paused = false
 	get_tree().paused = false
 	camera_open = false
@@ -497,7 +543,8 @@ func _start_game() -> void:
 	for i in range(ai_data.size()):
 		var data: Dictionary = ai_data[i]
 		var mascot: Node3D = data.node
-		mascot.position = Vector3([-3.25,-1.10,1.10,3.25][i],0.0,[-3.65,-3.72,-3.72,-3.65][i])
+		if mascot.get_parent() != self: mascot.reparent(self)
+		mascot.position = Vector3([-3.0,-1.0,1.0,3.0][i],0.0,-13.0)
 		data.step = 0
 		data.wait = rng.randf_range(7.0,15.0)
 		data.at_door = false
