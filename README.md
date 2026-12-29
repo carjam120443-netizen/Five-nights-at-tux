@@ -43,11 +43,11 @@ The installer is per-user: it installs into `~/.local/share` and adds an applica
 
 ### Windows
 
-1. Download `Five-Nights-at-Tux-windows-x86_64.zip`.
-2. Extract it.
-3. Run `FiveNightsAtTux.exe`.
+1. Download `Five-Nights-at-Tux-windows-x86_64.zip` and extract it.
+2. Run `install.ps1` from PowerShell (the package README has the exact command).
+3. Launch **Five Nights at Tux** from the Start Menu.
 
-The Windows build is portable and does not require an installer or administrator privileges.
+The installer is per-user and writes to `%LOCALAPPDATA%`; it does not require administrator privileges. You can also run `FiveNightsAtTux.exe` directly as a portable game. Use `uninstall.ps1` to remove the installed copy.
 
 ## Controls
 
